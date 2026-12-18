@@ -1,0 +1,8 @@
+#Выжимка для написания проекта
+theory_pr.md
+#скрываем окружение
+.venv1
+#Pytest
+.pytest_cache
+__pycache__
+test_req.py    
