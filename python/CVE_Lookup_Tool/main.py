@@ -65,7 +65,7 @@ class LookupCVE:
         'cvssMetricV30', 'cvssMetricV2']
         t_cvss = ""
         cvss = None
-        date = ""
+        cve_item = data['vulnerabilities'][0]['cve']
         for i in cvss_l:
             if i in data['vulnerabilities'][0]['cve']['metrics']:
                 cvss = data['vulnerabilities'][0]['cve']['metrics'][i]
@@ -73,34 +73,52 @@ class LookupCVE:
                 break
         match t_cvss:
             case "cvssMetricV40":
-                date = data['vulnerabilities'][0]['cve']
+                date = cve_item
                 info = cvss[0]['cvssData']
                 baseSeverity = info.get('baseSeverity')
+                baseScore = info.get('baseScore')
                 attackVector = info.get('attackVector')
                 attackComplexity = info.get('attackComplexity')
                 privilegesRequired = info.get('privilegesRequired')
                 userInteraction = info.get('userInteraction')
                 scope = info.get('scope')
             case "cvssMetricV30" | "cvssMetricV31" :
-                date = data['vulnerabilities'][0]['cve']
+                date = cve_item 
                 info = cvss[0]['cvssData']
                 baseSeverity = info.get('baseSeverity')
+                baseScore = info.get('baseScore')
                 attackVector = info.get('attackVector')
                 attackComplexity = info.get('attackComplexity')
                 privilegesRequired = info.get('privilegesRequired')
                 userInteraction = info.get('userInteraction')
                 scope = info.get('scope')
             case "cvssMetricV2":
-                date = data['vulnerabilities'][0]['cve']
+                date = cve_item
                 info = cvss[0]['cvssData']
                 attackVector = info['accessVector']
                 attackComplexity = info['accessComplexity']
-                baseSeverity = cvss[0]['baseSeverity']
+                baseSeverity = cvss[0].get('baseSeverity')
                 privilegesRequired = info['authentication']
-                userInteraction = cvss[0]['userInteractionRequired']
-                baseScore = info['baseScore']
+                userInteraction = cvss[0].get('userInteractionRequired')
+                baseScore = info.get('baseScore')
                 scope = None
-        res_out = [f"Поиск уязвимости {self.cve} по базе NVD, выдал: ", f'Стандарт - {t_cvss}',f'Описание - {date['descriptions'][0]['value']}', f'Оценка уязвимсоти - {info['baseScore']}', f'Уровень критичности - {baseSeverity}', f'Вектор атаки - {attackVector}', f'Сложность атаки - {attackComplexity}', f'Необходимые привилегии - {privilegesRequired}', f'Необходимость участия пользователя - {userInteraction}', f'Изменение области воздействия - {scope}', f'Дата публикации - {date['published']}', f'Тип программной слабости - {data['vulnerabilities'][0]['cve']['weaknesses'][0]['description'][0]['value']}']
+            case _:
+                date = cve_item
+                baseScore = None
+                baseSeverity = None
+                attackComplexity = None
+                attackVector = None
+                privilegesRequired = None
+                userInteraction = None
+                scope = None
+
+        weaknesses = cve_item.get('weaknesses')
+        if weaknesses:
+            cwe = weaknesses[0]['description'][0]['value']
+        else:
+            cwe = "Не указано"
+
+        res_out = [f"Поиск уязвимости {self.cve} по базе NVD, выдал: ", f'Стандарт - {t_cvss}',f'Описание - {date['descriptions'][0]['value']}', f'Оценка уязвимсоти - {baseScore}', f'Уровень критичности - {baseSeverity}', f'Вектор атаки - {attackVector}', f'Сложность атаки - {attackComplexity}', f'Необходимые привилегии - {privilegesRequired}', f'Необходимость участия пользователя - {userInteraction}', f'Изменение области воздействия - {scope}', f'Дата публикации - {date['published']}', f'Тип программной слабости - {cwe}']
         for i in res_out:
             print(i, sep='\n')
         q = input('Сохранить результат поисков в json?: (Y/n) ')
