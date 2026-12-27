@@ -11,16 +11,56 @@ class LookupCVE:
     def request_cve(self):
         try:
             payload = {'cveId' : self.cve}
-            self.r = requests.get(self.url,params=payload)
-            if self.r.status_code == 200:
-                self.output(self.r.json()) 
+            timeout = 10.0
+            try:
+                r = requests.get(self.url,params=payload,timeout=timeout)
+                r.raise_for_status()
+                data = r.json()
+            except requests.exceptions.ConnectionError:
+                print('Отсутсвует соединение с интернетом!')
+                return
+            except requests.Timeout:
+                print('Привышено время ожидания ответа!')
+                return
+            except requests.HTTPError as err:
+                code = err.response.status_code if err.response is not None else None
+                if code == 400:
+                    print("Плохой запрос!")
+                    return
+                if code == 404:
+                    print("Ресурс не найден!")
+                    return
+                elif code == 403:
+                    print("Отказано в доступе!")
+                    return
+                elif code == 429:
+                    print('Много запросов!')
+                    return
+                elif code is not None and 500 <= code <= 600:
+                    print(f'Внутрення ошибка сервера {code}!')
+                    return
+                else:
+                    print(f'Ошибка HTTP: {code}')
+                    return
+            except requests.RequestException as err:
+                print(f'Сетевая ошибка {err}!')
+                return
+            except ValueError:
+                print('Ответ не является json')
+                return
+            if data.get('totalResults') != 0 and data.get('vulnerabilities'):
+                self.output(data) 
             else:
-                print("Такой уязвимости не было найдено")
+                print("Такой уязвимости не было найдено!")
+                return
         except KeyboardInterrupt:
             print("\nТекущий запрос отменён (Cntrl + C)")
             return
         
     def output(self,data):
+        if data['resultsPerPage'] == 0:
+            print("Результат пуст!")
+            return
         cvss_l = ['cvssMetricV40', 'cvssMetricV31',
         'cvssMetricV30', 'cvssMetricV2']
         t_cvss = ""
@@ -60,7 +100,7 @@ class LookupCVE:
                 userInteraction = cvss[0]['userInteractionRequired']
                 baseScore = info['baseScore']
                 scope = None
-        res_out = [f"Поиск уязвимости {self.cve} по базе NVD, выдал: ", f'Стандарт - {t_cvss}, 'f'Описание - {date['descriptions'][0]['value']}', f'Оценка уязвимсоти - {info['baseScore']}', f'Уровень критичности - {baseSeverity}', f'Вектор атаки - {attackVector}', f'Сложность атаки - {attackComplexity}', f'Необходимые привилегии - {privilegesRequired}', f'Необходимость участия пользователя - {userInteraction}', f'Изменение области воздействия - {scope}', f'Дата публикации - {date['published']}', f'Тип программной слабости - {data['vulnerabilities'][0]['cve']['weaknesses'][0]['description'][0]['value']}']
+        res_out = [f"Поиск уязвимости {self.cve} по базе NVD, выдал: ", f'Стандарт - {t_cvss}',f'Описание - {date['descriptions'][0]['value']}', f'Оценка уязвимсоти - {info['baseScore']}', f'Уровень критичности - {baseSeverity}', f'Вектор атаки - {attackVector}', f'Сложность атаки - {attackComplexity}', f'Необходимые привилегии - {privilegesRequired}', f'Необходимость участия пользователя - {userInteraction}', f'Изменение области воздействия - {scope}', f'Дата публикации - {date['published']}', f'Тип программной слабости - {data['vulnerabilities'][0]['cve']['weaknesses'][0]['description'][0]['value']}']
         for i in res_out:
             print(i, sep='\n')
         q = input('Сохранить результат поисков в json?: (Y/n) ')
@@ -71,7 +111,7 @@ class LookupCVE:
         save = json.dumps(t,ensure_ascii=False, indent=4)
         p = Path('./save_request_cve.json').exists()
         if p == False:
-            with open("save_request_cve.json", 'w') as f:
+            with open("save_request_cve.json", 'w', encoding="utf-8") as f:
                 f.write(save)
         else:
             c = 1
@@ -90,7 +130,7 @@ def work():
             except KeyboardInterrupt:
                 print("\nПрограмма срочно завершилась по сигналу (Cntrl + C)")
                 break
-            retxt = r"CVE-([2][0](([0-1][0-9])|([2][0-6]))|([1][9][9][9]))-\d{4,}$"
+            retxt = r"CVE-([2][0](([0-1][0-9])|([2][0-7]))|([1][9][9][9]))-\d{4,}$"
             if re.fullmatch(retxt, CVE.upper()) != None:
                 lookup1 = LookupCVE(CVE.upper())
                 lookup1.request_cve()
