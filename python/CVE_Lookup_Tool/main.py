@@ -119,6 +119,7 @@ class LookupCVE:
             cwe = "Не указано"
 
         res_out = [f"Поиск уязвимости {self.cve} по базе NVD, выдал: ", f'Стандарт - {t_cvss}',f'Описание - {date['descriptions'][0]['value']}', f'Оценка уязвимсоти - {baseScore}', f'Уровень критичности - {baseSeverity}', f'Вектор атаки - {attackVector}', f'Сложность атаки - {attackComplexity}', f'Необходимые привилегии - {privilegesRequired}', f'Необходимость участия пользователя - {userInteraction}', f'Изменение области воздействия - {scope}', f'Дата публикации - {date['published']}', f'Тип программной слабости - {cwe}']
+
         for i in res_out:
             print(i, sep='\n')
         q = input('Сохранить результат поисков в json?: (Y/n) ')

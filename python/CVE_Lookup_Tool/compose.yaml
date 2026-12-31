@@ -1,0 +1,10 @@
+services:
+  cve_lookup_tools:
+    build: .
+    container_name: CVE_Tools
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    ports:
+      - "5252:5252"
+
